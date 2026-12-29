@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rutina de Recomposición Corporal (3 Días / 60 Min)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        sport: {
+                            bg: '#09090b',
+                            card: '#18181b',
+                            border: '#27272a',
+                            amber: '#f59e0b',
+                            emerald: '#10b981',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes timerPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            50% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+        }
+        .timer-finished {
+            animation: timerPulse 1.5s infinite;
+            border-color: #10b981 !important;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen pb-36 md:pb-32 selection:bg-amber-500/30 selection:text-amber-200">
+
+    <!-- Notificaciones Toast (sin alert) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-[90vw] sm:max-w-sm pointer-events-none"></div>
+
+    <!-- Modal de confirmación custom (sin confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-sport-card border border-sport-border rounded-2xl p-6 max-w-sm w-full shadow-2xl">
+            <h3 id="confirm-title" class="text-lg font-bold text-white mb-2">¿Estás seguro?</h3>
+            <p id="confirm-message" class="text-sm text-zinc-400 mb-6">Esta acción no se puede deshacer.</p>
+            <div class="flex gap-3 justify-end">
+                <button type="button" id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition">Cancelar</button>
+                <button type="button" id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 text-zinc-950 hover:bg-amber-400 transition">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para configurar URL de Google Apps Script -->
+    <div id="config-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-sport-card border border-sport-border rounded-2xl p-6 max-w-md w-full shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+                    </svg>
+                    Configurar Google Sheets
+                </h3>
+                <button type="button" id="config-close-btn" class="text-zinc-400 hover:text-white transition p-1" aria-label="Cerrar configuración">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <p class="text-xs text-zinc-400 mb-4 leading-relaxed">
+                Pega aquí la URL de tu <strong>Aplicación Web de Google Apps Script</strong> (terminada en <code class="text-zinc-300">/exec</code>) para sincronizar tus entrenamientos y registro semanal en la nube.
+            </p>
+            <label for="sheets-url-input" class="block text-xs font-semibold text-zinc-300 mb-1.5">URL de Google Apps Script</label>
+            <input type="url" id="sheets-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-zinc-900 border border-zinc-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40 rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-zinc-600 outline-none mb-5">
+            <div class="flex gap-2 justify-end">
+                <button type="button" id="config-clear-btn" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition">Limpiar URL</button>
+                <button type="button" id="config-save-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500 text-zinc-950 hover:bg-emerald-400 transition">Guardar URL</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header Principal -->
+    <header class="sticky top-0 z-30 bg-sport-bg/95 backdrop-blur-md border-b border-sport-border">
+        <div class="max-w-4xl mx-auto px-4 py-3 sm:py-4">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
+                        <svg class="w-6 h-6 text-zinc-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5M6 8v8M18 8v8M4 10v4M20 10v4"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">Recomposición Corporal</h1>
+                        <p class="text-[11px] sm:text-xs text-zinc-400 truncate">3 días / semana &bull; 60 min &bull; Rodillas seguras</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <div class="hidden sm:flex items-center gap-2 text-xs bg-sport-card border border-sport-border px-3 py-1.5 rounded-full text-zinc-300">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span>Hombre 21a &bull; 108 kg &bull; 1.80 m</span>
+                    </div>
+                    <button type="button" id="open-config-btn" title="Configurar URL de Google Sheets" aria-label="Configurar URL de Google Sheets" class="p-2.5 rounded-xl bg-sport-card border border-sport-border text-zinc-400 hover:text-amber-400 hover:border-amber-500/50 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navegación por 3 Pestañas -->
+            <nav class="flex gap-2 mt-3 overflow-x-auto no-scrollbar pb-0.5" aria-label="Navegación principal">
+                <button type="button" data-tab="entrenamiento" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-amber-500 text-zinc-950 shadow-md shadow-amber-500/20">
+                    Entrenamiento
+                </button>
+                <button type="button" data-tab="guia" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-sport-card text-zinc-400 hover:text-white border border-sport-border">
+                    Semana y Guía
+                </button>
+                <button type="button" data-tab="registro" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-sport-card text-zinc-400 hover:text-white border border-sport-border">
+                    Registro (4 Sem)
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="max-w-4xl mx-auto px-4 pt-5 space-y-6">
+
+        <!-- ================= PESTAÑA 1: ENTRENAMIENTO ================= -->
+        <section id="tab-entrenamiento" class="tab-panel space-y-5">
+            <!-- Selector de Días -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-3">
+                <button type="button" data-day="dia1" class="day-btn p-3 rounded-2xl border text-left transition-all bg-sport-card border-amber-500 ring-1 ring-amber-500/50">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Día 1</div>
+                    <div class="text-sm sm:text-base font-bold text-white truncate">Full Body A</div>
+                    <div class="text-[11px] text-zinc-400 truncate hidden sm:block">Empuje, Cadera y Tracción</div>
+                </button>
+                <button type="button" data-day="dia2" class="day-btn p-3 rounded-2xl border text-left transition-all bg-sport-card border-sport-border hover:border-zinc-600">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Día 2</div>
+                    <div class="text-sm sm:text-base font-bold text-white truncate">Full Body B</div>
+                    <div class="text-[11px] text-zinc-400 truncate hidden sm:block">Tracción, Glúteo y Rodilla</div>
+                </button>
+                <button type="button" data-day="dia3" class="day-btn p-3 rounded-2xl border text-left transition-all bg-sport-card border-sport-border hover:border-zinc-600">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Día 3</div>
+                    <div class="text-sm sm:text-base font-bold text-white truncate">Full Body C</div>
+                    <div class="text-[11px] text-zinc-400 truncate hidden sm:block">Hombros, Posterior y Core</div>
+                </button>
+            </div>
+
+            <!-- Tarjeta Resumen del Día -->
+            <div class="bg-sport-card border border-sport-border rounded-2xl p-4 sm:p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 id="current-day-title" class="text-lg sm:text-xl font-bold text-white">Día 1 - Full Body A</h2>
+                        <p id="current-day-subtitle" class="text-xs sm:text-sm text-zinc-400">Empuje, Cadera y Tracción &bull; ~60 min</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="day-progress-text" class="text-sm font-bold text-emerald-400">0% completado (0/16)</span>
+                        <button type="button" id="reset-day-btn" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            Reiniciar Día
+                        </button>
+                    </div>
+                </div>
+                <div class="w-full bg-zinc-800 rounded-full h-3 overflow-hidden">
+                    <div id="day-progress-bar" class="bg-gradient-to-r from-amber-500 to-emerald-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <div class="flex flex-wrap gap-2 mt-3 text-[11px] sm:text-xs text-zinc-400">
+                    <span class="px-2.5 py-1 rounded-full bg-zinc-800/80 border border-zinc-700/50">Calentamiento: ~5 min</span>
+                    <span class="px-2.5 py-1 rounded-full bg-zinc-800/80 border border-zinc-700/50">Fuerza/Accesorios: ~40-42 min</span>
+                    <span class="px-2.5 py-1 rounded-full bg-zinc-800/80 border border-zinc-700/50">Cardio bajo impacto: ~12-15 min</span>
+                    <span class="px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-medium">RIR 1-2</span>
+                </div>
+            </div>
+
+            <!-- Contenedor de Tarjetas de Ejercicios -->
+            <div id="exercises-container" class="space-y-3 sm:space-y-4"></div>
+
+            <!-- Botón para Enviar Entrenamiento a Google Sheets -->
+            <div class="pt-2">
+                <button type="button" id="send-workout-btn" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2.5 active:scale-[0.99]">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+                    </svg>
+                    <span>Enviar Entrenamiento a la Nube (Google Sheets)</span>
+                </button>
+                <p class="text-[11px] text-center text-zinc-500 mt-2">
+                    Envía los pesos, reps y series completadas de <span id="send-workout-day-label" class="text-zinc-300 font-medium">Día 1 - Full Body A</span> a tu hoja de cálculo.
+                </p>
+            </div>
+        </section>
+
+        <!-- ================= PESTAÑA 2: SEMANA Y GUÍA ================= -->
+        <section id="tab-guia" class="tab-panel hidden space-y-5">
+            <!-- Perfil -->
+            <div class="bg-sport-card border border-sport-border rounded-2xl p-5">
+                <h2 class="text-lg font-bold text-white mb-3 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                    Perfil del Alumno
+                </h2>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3">
+                        <div class="text-xs text-zinc-400">Edad / Sexo</div>
+                        <div class="font-bold text-white mt-0.5">Hombre, 21 años</div>
+                    </div>
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3">
+                        <div class="text-xs text-zinc-400">Peso / Estatura</div>
+                        <div class="font-bold text-white mt-0.5">108 kg &bull; 1.80 m</div>
+                    </div>
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3">
+                        <div class="text-xs text-zinc-400">Nivel</div>
+                        <div class="font-bold text-white mt-0.5">Principiante</div>
+                    </div>
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3">
+                        <div class="text-xs text-zinc-400">Básquetbol</div>
+                        <div class="font-bold text-amber-400 mt-0.5">Lun, Mar y Vie</div>
+                    </div>
+                </div>
+                <p class="text-xs sm:text-sm text-zinc-300 mt-4 bg-zinc-900/70 border border-zinc-800 rounded-xl p-3">
+                    <strong class="text-emerald-400">Objetivo principal:</strong> Perder grasa, ganar masa muscular y cuidar rodillas.
+                </p>
+            </div>
+
+            <!-- Calendario Semanal Tipo -->
+            <div class="bg-sport-card border border-sport-border rounded-2xl p-5">
+                <h2 class="text-lg font-bold text-white mb-1">Semana Tipo (Distribución)</h2>
+                <p class="text-xs text-zinc-400 mb-4">Compatible con los días de básquetbol para cuidar la recuperación.</p>
+                <div class="grid grid-cols-2 sm:grid-cols-7 gap-2 text-center">
+                    <div class="bg-zinc-900 border border-orange-500/40 rounded-xl p-3">
+                        <div class="text-xs font-bold text-zinc-400">LUN</div>
+                        <div class="text-xs font-semibold text-orange-400 mt-1">Básquetbol</div>
+                    </div>
+                    <div class="bg-zinc-900 border border-orange-500/40 rounded-xl p-3">
+                        <div class="text-xs font-bold text-zinc-400">MAR</div>
+                        <div class="text-xs font-semibold text-orange-400 mt-1">Básquetbol</div>
+                    </div>
+                    <div class="bg-zinc-900 border border-emerald-500/40 rounded-xl p-3">
+                        <div class="text-xs font-bold text-zinc-400">MIÉ</div>
+                        <div class="text-xs font-semibold text-emerald-400 mt-1">Día 1 (o Jue)</div>
+                    </div>
+                    <div class="bg-zinc-900 border border-zinc-700 rounded-xl p-3">
+                        <div class="text-xs font-bold text-zinc-400">JUE</div>
+                        <div class="text-xs font-semibold text-zinc-300 mt-1">Descanso / D1</div>
+                    </div>
+                    <div class="bg-zinc-900 border border-orange-500/40 rounded-xl p-3">
+                        <div class="text-xs font-bold text-zinc-400">VIE</div>
+                        <div class="text-xs font-semibold text-orange-400 mt-1">Básquetbol</div>
+                    </div>
+                    <div class="bg-zinc-900 border border-emerald-500/40 rounded-xl p-3">
+                        <div class="text-xs font-bold text-zinc-400">SÁB</div>
+                        <div class="text-xs font-semibold text-emerald-400 mt-1">Día 2</div>
+                    </div>
+                    <div class="bg-zinc-900 border border-emerald-500/40 rounded-xl p-3 col-span-2 sm:col-span-1">
+                        <div class="text-xs font-bold text-zinc-400">DOM</div>
+                        <div class="text-xs font-semibold text-emerald-400 mt-1">Día 3</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Guía Nutricional y Estructura -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-sport-card border border-sport-border rounded-2xl p-5 space-y-3">
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        Guía Nutricional de Recomposición
+                    </h3>
+                    <ul class="space-y-2 text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                        <li class="flex justify-between gap-2 border-b border-zinc-800 pb-2">
+                            <span class="text-zinc-400">Gasto estimado orientativo</span>
+                            <span class="font-semibold text-white">~2,900-3,400 kcal/día</span>
+                        </li>
+                        <li class="flex justify-between gap-2 border-b border-zinc-800 pb-2">
+                            <span class="text-zinc-400">Déficit moderado</span>
+                            <span class="font-semibold text-amber-400">~500-700 kcal/día</span>
+                        </li>
+                        <li class="flex justify-between gap-2 border-b border-zinc-800 pb-2">
+                            <span class="text-zinc-400">Ritmo meta</span>
+                            <span class="font-semibold text-white">~0.5-1.0 kg/semana</span>
+                        </li>
+                        <li class="flex justify-between gap-2 border-b border-zinc-800 pb-2">
+                            <span class="text-zinc-400">Proteína</span>
+                            <span class="font-semibold text-emerald-400">~160-200 g/día</span>
+                        </li>
+                        <li class="flex justify-between gap-2 border-b border-zinc-800 pb-2">
+                            <span class="text-zinc-400">Grasas</span>
+                            <span class="font-semibold text-white">~60-80 g/día</span>
+                        </li>
+                        <li class="pt-1 text-zinc-400">
+                            <strong class="text-zinc-200">Carbohidratos complejos:</strong> Resto de calorías, ubicando mayor proporción cerca de partidos y gym.
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="bg-sport-card border border-sport-border rounded-2xl p-5 space-y-4">
+                    <div>
+                        <h3 class="text-base font-bold text-white mb-2 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                            Estructura de Sesiones (60 min)
+                        </h3>
+                        <ul class="space-y-1.5 text-xs sm:text-sm text-zinc-300">
+                            <li>&bull; <strong>~5 min</strong> calentamiento y movilidad.</li>
+                            <li>&bull; <strong>~40-42 min</strong> fuerza y accesorios (mantén <strong>RIR 1-2</strong>).</li>
+                            <li>&bull; <strong>~12-15 min</strong> cardio de bajo impacto.</li>
+                        </ul>
+                    </div>
+                    <div class="pt-3 border-t border-zinc-800">
+                        <h3 class="text-base font-bold text-white mb-1">Sueño y Recuperación</h3>
+                        <p class="text-xs sm:text-sm text-zinc-300">
+                            Duerme <strong>7-9 horas</strong> por noche (mínimo 6 h) para sostener ganancia muscular y control del dolor.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Señales de Alerta -->
+            <div class="bg-red-950/30 border border-red-500/40 rounded-2xl p-4 sm:p-5">
+                <h3 class="text-sm sm:text-base font-bold text-red-400 mb-1 flex items-center gap-2">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                    </svg>
+                    Señales de Alerta (Rodillas)
+                </h3>
+                <p class="text-xs sm:text-sm text-red-200/90 leading-relaxed">
+                    Si el dolor al bajar escaleras empeora, aparece inflamación o bloqueo articular, prioriza evaluación médica o de kinesiología.
+                </p>
+            </div>
+        </section>
+
+        <!-- ================= PESTAÑA 3: REGISTRO SEMANAL ================= -->
+        <section id="tab-registro" class="tab-panel hidden space-y-5">
+            <div class="bg-sport-card border border-sport-border rounded-2xl p-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-white">Registro Semanal de Cargas y Seguimiento</h2>
+                        <p class="text-xs text-zinc-400 mt-0.5">Los datos se guardan automáticamente en tu dispositivo.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" id="send-weekly-btn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-zinc-950 hover:bg-emerald-400 transition flex items-center gap-1.5 shadow-sm shadow-emerald-500/20">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+                            </svg>
+                            <span>Enviar a Google Sheets</span>
+                        </button>
+                        <button type="button" id="export-data-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                            </svg>
+                            Exportar CSV
+                        </button>
+                        <button type="button" id="clear-log-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-800 text-zinc-300 hover:bg-red-500/20 hover:text-red-400 border border-zinc-700 transition">
+                            Limpiar datos
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabla Interactiva Responsiva -->
+                <div class="overflow-x-auto -mx-2 px-2">
+                    <table class="w-full text-left border-collapse min-w-[560px]">
+                        <thead>
+                            <tr class="border-b border-sport-border text-xs uppercase tracking-wider text-zinc-400">
+                                <th class="py-3 pr-4 font-semibold w-44">Métrica / Semana</th>
+                                <th class="py-3 px-2 font-semibold text-center text-amber-400">Sem 1</th>
+                                <th class="py-3 px-2 font-semibold text-center text-amber-400">Sem 2</th>
+                                <th class="py-3 px-2 font-semibold text-center text-amber-400">Sem 3</th>
+                                <th class="py-3 px-2 font-semibold text-center text-amber-400">Sem 4</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tracking-table-body" class="divide-y divide-zinc-800/80 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ================= TEMPORIZADOR FLOTANTE ================= -->
+    <aside id="timer-widget" class="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 z-40 max-w-md sm:w-[360px] mx-auto bg-zinc-900/95 backdrop-blur-md border border-zinc-700 rounded-2xl shadow-2xl shadow-black/60 p-3 sm:p-4 transition-all">
+        <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-zinc-800 border border-zinc-700 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="text-[10px] uppercase tracking-wider font-bold text-zinc-400 truncate" id="timer-label">Descanso</div>
+                    <div id="timer-display" class="text-2xl font-extrabold font-mono text-white leading-none tracking-tight">01:30</div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="timer-toggle-btn" class="p-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold transition shadow-md shadow-amber-500/20" aria-label="Iniciar o pausar temporizador">
+                    <svg id="timer-play-icon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    <svg id="timer-pause-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                </button>
+                <button type="button" id="timer-reset-btn" class="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition" aria-label="Reiniciar temporizador">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex gap-1.5 mt-3 overflow-x-auto no-scrollbar">
+            <button type="button" data-seconds="45" class="preset-btn flex-1 min-w-[44px] py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 transition">45s</button>
+            <button type="button" data-seconds="60" class="preset-btn flex-1 min-w-[44px] py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 transition">60s</button>
+            <button type="button" data-seconds="75" class="preset-btn flex-1 min-w-[44px] py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 transition">75s</button>
+            <button type="button" data-seconds="90" class="preset-btn flex-1 min-w-[44px] py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 transition">90s</button>
+            <button type="button" data-seconds="120" class="preset-btn flex-1 min-w-[44px] py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 transition">2m</button>
+            <button type="button" data-seconds="900" class="preset-btn flex-1 min-w-[44px] py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 transition">15m</button>
+        </div>
+    </aside>
+
+    <!-- Lógica JavaScript Limpia y Sin Errores -->
+    <script>
+        (function () {
+            "use strict";
+
+            // ============================================================
+            // CONFIGURACIÓN Y DATOS DE LA RUTINA
+            // ============================================================
+            var DEFAULT_SCRIPT_URL = "";
+            var STORAGE_KEY_SETS = "recomp_sets_v3";
+            var STORAGE_KEY_TRACKING = "recomp_tracking_v1";
+            var STORAGE_KEY_SCRIPT_URL = "recomp_script_url_v1";
+
+            var ROUTINE_DATA = {
+                dia1: {
+                    title: "Día 1 - Full Body A",
+                    subtitle: "Empuje, Cadera y Tracción • ~60 min",
+                    exercises: [
+                        {
+                            id: "d1_e1",
+                            name: "Press banca con mancuernas",
+                            sets: 3,
+                            reps: "3x8-12",
+                            restText: "90 s",
+                            restSeconds: 90,
+                            note: "Bajada controlada; agarre neutro o semipronado si molesta el hombro."
+                        },
+                        {
+                            id: "d1_e2",
+                            name: "Peso muerto rumano (barra/manc.)",
+                            sets: 3,
+                            reps: "3x8-10",
+                            restText: "2 min",
+                            restSeconds: 120,
+                            note: "Cadera atrás, espalda neutra y rodillas con leve flexión fija."
+                        },
+                        {
+                            id: "d1_e3",
+                            name: "Remo en polea baja",
+                            sets: 3,
+                            reps: "3x10-12",
+                            restText: "75-90 s",
+                            restSeconds: 90,
+                            note: "Junta escápulas sin balancear el torso; regreso en 2 s."
+                        },
+                        {
+                            id: "d1_e4",
+                            name: "Elevaciones laterales con mancuernas",
+                            sets: 3,
+                            reps: "3x12-15",
+                            restText: "60 s",
+                            restSeconds: 60,
+                            note: "Carga ligera y controlada para deltoides lateral."
+                        },
+                        {
+                            id: "d1_e5",
+                            name: "Face pulls / Pájaros en polea",
+                            sets: 3,
+                            reps: "3x12-15",
+                            restText: "60 s",
+                            restSeconds: 60,
+                            note: "Estabilidad escapular y postura para compensar el básquetbol."
+                        },
+                        {
+                            id: "d1_e6",
+                            name: "Cardio (Elíptica)",
+                            sets: 1,
+                            reps: "12-15 min",
+                            restText: "Continuo",
+                            restSeconds: 900,
+                            note: "Resistencia moderada (RPE 6/10). Bajo impacto para cuidar rodillas.",
+                            isCardio: true
+                        }
+                    ]
+                },
+                dia2: {
+                    title: "Día 2 - Full Body B",
+                    subtitle: "Tracción, Glúteo y Rodilla Controlada • ~60 min",
+                    exercises: [
+                        {
+                            id: "d2_e1",
+                            name: "Jalón al pecho en polea",
+                            sets: 3,
+                            reps: "3x8-12",
+                            restText: "90 s",
+                            restSeconds: 90,
+                            note: "Torso ligeramente inclinado; tira con codos sin encoger hombros."
+                        },
+                        {
+                            id: "d2_e2",
+                            name: "Hip thrust / Puente de glúteo",
+                            sets: 3,
+                            reps: "3x10-12",
+                            restText: "90 s",
+                            restSeconds: 90,
+                            note: "Banco o colchoneta con disco; evita hiperextensión lumbar."
+                        },
+                        {
+                            id: "d2_e3",
+                            name: "Goblet squat controlada",
+                            sets: 3,
+                            reps: "3x8-10",
+                            restText: "90 s",
+                            restSeconds: 90,
+                            note: "Rango sin dolor (usa banco detrás). Si molesta, pasa a isométrico en pared (3x30 s)."
+                        },
+                        {
+                            id: "d2_e4",
+                            name: "Extensión de cuádriceps (suave)",
+                            sets: 3,
+                            reps: "3x12-15",
+                            restText: "60-75 s",
+                            restSeconds: 75,
+                            note: "Carga moderada y control excéntrico; detente si hay dolor anterior."
+                        },
+                        {
+                            id: "d2_e5",
+                            name: "Tríceps en polea o extensión",
+                            sets: 3,
+                            reps: "3x10-15",
+                            restText: "60 s",
+                            restSeconds: 60,
+                            note: "Codos fijos al costado del cuerpo."
+                        },
+                        {
+                            id: "d2_e6",
+                            name: "Cardio (Elíptica / Intervalos suaves)",
+                            sets: 1,
+                            reps: "15 min",
+                            restText: "1 min/2 min",
+                            restSeconds: 900,
+                            note: "Alterna 1 min ritmo algo más vivo + 2 min suave (sin saltos ni cuerda).",
+                            isCardio: true
+                        }
+                    ]
+                },
+                dia3: {
+                    title: "Día 3 - Full Body C",
+                    subtitle: "Hombros, Cadena Posterior y Core • ~60 min",
+                    exercises: [
+                        {
+                            id: "d3_e1",
+                            name: "Press hombros / Inclinado",
+                            sets: 3,
+                            reps: "3x8-12",
+                            restText: "90 s",
+                            restSeconds: 90,
+                            note: "Alterna mancuernas o press militar sentado con respaldo."
+                        },
+                        {
+                            id: "d3_e2",
+                            name: "Remo apoyado en banco",
+                            sets: 3,
+                            reps: "3x10-12",
+                            restText: "75 s",
+                            restSeconds: 75,
+                            note: "Pecho apoyado para evitar fatiga lumbar extra."
+                        },
+                        {
+                            id: "d3_e3",
+                            name: "Extensión de cadera (kettlebell/polea)",
+                            sets: 3,
+                            reps: "3x12-15",
+                            restText: "60 s",
+                            restSeconds: 60,
+                            note: "Enfoque en glúteo sin arquear la espalda baja."
+                        },
+                        {
+                            id: "d3_e4",
+                            name: "Bíceps en polea o mancuernas",
+                            sets: 3,
+                            reps: "3x10-15",
+                            restText: "60 s",
+                            restSeconds: 60,
+                            note: "Movimiento estricto sin balanceo."
+                        },
+                        {
+                            id: "d3_e5",
+                            name: "Plancha frontal o lateral (colchoneta)",
+                            sets: 3,
+                            reps: "3x30-45 s",
+                            restText: "45-60 s",
+                            restSeconds: 60,
+                            note: "Estabilidad de core y pelvis para proteger rodillas y columna."
+                        },
+                        {
+                            id: "d3_e6",
+                            name: "Cardio (Elíptica + Cierre)",
+                            sets: 1,
+                            reps: "15-20 min",
+                            restText: "Continuo",
+                            restSeconds: 900,
+                            note: "Ritmo constante cómodo; si no hay molestia, cierra con 1-2 min de cuerda muy suave.",
+                            isCardio: true
+                        }
+                    ]
+                }
+            };
+
+            var TRACKING_METRICS = [
+                { id: "peso", label: "Peso promedio (kg)", placeholder: "ej. 107.5", type: "number", step: "0.1" },
+                { id: "cintura", label: "Cintura (cm)", placeholder: "ej. 102", type: "number", step: "0.5" },
+                { id: "rodilla", label: "Dolor rodilla (0-10)", placeholder: "0 - 10", type: "number", min: "0", max: "10" },
+                { id: "sesiones", label: "Sesiones + partidos", placeholder: "ej. 3 + 3", type: "text" }
+            ];
+
+            // ============================================================
+            // UTILIDADES DE ALMACENAMIENTO SEGURO (try/catch)
+            // ============================================================
+            function loadFromStorage(key, fallback) {
+                try {
+                    var raw = window.localStorage.getItem(key);
+                    return raw ? JSON.parse(raw) : fallback;
+                } catch (e) {
+                    return fallback;
+                }
+            }
+
+            function saveToStorage(key, value) {
+                try {
+                    window.localStorage.setItem(key, JSON.stringify(value));
+                } catch (e) {
+                    // Ignorar silenciosamente si el navegador restringe localStorage
+                }
+            }
+
+            function escapeAttr(val) {
+                return String(val == null ? "" : val)
+                    .replace(/&/g, "&amp;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;");
+            }
+
+            // ============================================================
+            // ESTADO GLOBAL
+            // ============================================================
+            var currentDay = "dia1";
+            var workoutLogs = loadFromStorage(STORAGE_KEY_SETS, {});
+            var trackingData = loadFromStorage(STORAGE_KEY_TRACKING, {});
+            var confirmCallback = null;
+
+            function getActiveScriptUrl() {
+                var saved = loadFromStorage(STORAGE_KEY_SCRIPT_URL, "");
+                if (typeof saved === "string" && saved.trim() !== "") {
+                    return saved.trim();
+                }
+                return DEFAULT_SCRIPT_URL;
+            }
+
+            function ensureExerciseLogs(ex) {
+                if (!Array.isArray(workoutLogs[ex.id]) || workoutLogs[ex.id].length !== ex.sets) {
+                    var arr = [];
+                    for (var i = 0; i < ex.sets; i++) {
+                        arr.push({ peso: "", reps: "", done: false });
+                    }
+                    workoutLogs[ex.id] = arr;
+                }
+                return workoutLogs[ex.id];
+            }
+
+            // ============================================================
+            // TOASTS Y MODALES
+            // ============================================================
+            function showToast(message, type) {
+                var container = document.getElementById("toast-container");
+                if (!container) return;
+                var toast = document.createElement("div");
+                var isSuccess = type !== "warn";
+                var colorClasses = isSuccess
+                    ? "bg-zinc-900 border-emerald-500/50 text-emerald-300"
+                    : "bg-zinc-900 border-amber-500/50 text-amber-300";
+
+                toast.className = "pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 opacity-0 " + colorClasses;
+                toast.textContent = message;
+                container.appendChild(toast);
+
+                window.requestAnimationFrame(function () {
+                    toast.classList.remove("opacity-0");
+                });
+
+                window.setTimeout(function () {
+                    toast.classList.add("opacity-0");
+                    window.setTimeout(function () {
+                        if (toast.parentNode) toast.parentNode.removeChild(toast);
+                    }, 300);
+                }, 3000);
+            }
+
+            function openConfirmModal(title, message, onConfirm) {
+                var modal = document.getElementById("confirm-modal");
+                var titleEl = document.getElementById("confirm-title");
+                var msgEl = document.getElementById("confirm-message");
+                if (!modal || !titleEl || !msgEl) return;
+                titleEl.textContent = title;
+                msgEl.textContent = message;
+                confirmCallback = onConfirm;
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+            }
+
+            function closeConfirmModal() {
+                var modal = document.getElementById("confirm-modal");
+                if (!modal) return;
+                modal.classList.add("hidden");
+                modal.classList.remove("flex");
+                confirmCallback = null;
+            }
+
+            // ============================================================
+            // NAVEGACIÓN POR PESTAÑAS
+            // ============================================================
+            function switchTab(tabName) {
+                var panels = document.querySelectorAll(".tab-panel");
+                for (var i = 0; i < panels.length; i++) {
+                    if (panels[i].id === "tab-" + tabName) {
+                        panels[i].classList.remove("hidden");
+                    } else {
+                        panels[i].classList.add("hidden");
+                    }
+                }
+
+                var buttons = document.querySelectorAll(".tab-btn");
+                for (var j = 0; j < buttons.length; j++) {
+                    var btn = buttons[j];
+                    if (btn.dataset.tab === tabName) {
+                        btn.className = "tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-amber-500 text-zinc-950 shadow-md shadow-amber-500/20";
+                    } else {
+                        btn.className = "tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-sport-card text-zinc-400 hover:text-white border border-sport-border";
+                    }
+                }
+            }
+
+            // ============================================================
+            // RENDERIZADO DE DÍAS Y EJERCICIOS
+            // ============================================================
+            function updateDaySelectorStyles() {
+                var dayBtns = document.querySelectorAll(".day-btn");
+                for (var i = 0; i < dayBtns.length; i++) {
+                    var btn = dayBtns[i];
+                    var label = btn.querySelector("div:first-child");
+                    if (btn.dataset.day === currentDay) {
+                        btn.className = "day-btn p-3 rounded-2xl border text-left transition-all bg-sport-card border-amber-500 ring-1 ring-amber-500/50";
+                        if (label) label.className = "text-[11px] font-bold uppercase tracking-wider text-amber-400";
+                    } else {
+                        btn.className = "day-btn p-3 rounded-2xl border text-left transition-all bg-sport-card border-sport-border hover:border-zinc-600";
+                        if (label) label.className = "text-[11px] font-bold uppercase tracking-wider text-zinc-400";
+                    }
+                }
+            }
+
+            function updateDayProgress() {
+                var dayData = ROUTINE_DATA[currentDay];
+                var totalSets = 0;
+                var doneSets = 0;
+
+                for (var i = 0; i < dayData.exercises.length; i++) {
+                    var ex = dayData.exercises[i];
+                    totalSets += ex.sets;
+                    var logs = workoutLogs[ex.id] || [];
+                    for (var s = 0; s < ex.sets; s++) {
+                        if (logs[s] && logs[s].done) doneSets++;
+                    }
+                }
+
+                var pct = totalSets > 0 ? Math.round((doneSets / totalSets) * 100) : 0;
+                var bar = document.getElementById("day-progress-bar");
+                var text = document.getElementById("day-progress-text");
+                if (bar) bar.style.width = pct + "%";
+                if (text) text.textContent = pct + "% completado (" + doneSets + "/" + totalSets + ")";
+            }
+
+            function renderExercises() {
+                var dayData = ROUTINE_DATA[currentDay];
+                var titleEl = document.getElementById("current-day-title");
+                var subEl = document.getElementById("current-day-subtitle");
+                var dayLabelEl = document.getElementById("send-workout-day-label");
+                var container = document.getElementById("exercises-container");
+
+                if (titleEl) titleEl.textContent = dayData.title;
+                if (subEl) subEl.textContent = dayData.subtitle;
+                if (dayLabelEl) dayLabelEl.textContent = dayData.title;
+                if (!container) return;
+
+                container.innerHTML = "";
+
+                for (var index = 0; index < dayData.exercises.length; index++) {
+                    var ex = dayData.exercises[index];
+                    var logs = ensureExerciseLogs(ex);
+                    var allDone = logs.every(function (item) { return Boolean(item.done); });
+
+                    var card = document.createElement("div");
+                    card.className = "bg-sport-card border rounded-2xl p-4 sm:p-5 transition-all " +
+                        (allDone ? "border-emerald-500/50 bg-emerald-950/10" : "border-sport-border hover:border-zinc-700");
+
+                    var setsHtml = "";
+                    if (ex.isCardio) {
+                        var cRow = logs[0];
+                        setsHtml =
+                            '<div class="flex items-center gap-2 sm:gap-3 bg-zinc-900/90 border border-zinc-800 rounded-xl p-2.5">' +
+                                '<span class="text-xs font-bold text-amber-400 w-14 shrink-0">Cardio</span>' +
+                                '<input type="text" data-ex-id="' + escapeAttr(ex.id) + '" data-set-idx="0" data-field="reps" ' +
+                                    'value="' + escapeAttr(cRow.reps) + '" ' +
+                                    'placeholder="Tiempo / Resistencia (ej. 15 min, niv 6)" ' +
+                                    'class="series-input flex-1 min-w-0 bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-white placeholder:text-zinc-600 outline-none">' +
+                                '<button type="button" data-ex-id="' + escapeAttr(ex.id) + '" data-set-idx="0" ' +
+                                    'class="set-check-btn shrink-0 w-9 h-9 rounded-lg flex items-center justify-center border transition-all active:scale-95 ' +
+                                    (cRow.done
+                                        ? "bg-emerald-500 text-zinc-950 border-emerald-400 shadow-sm shadow-emerald-500/20"
+                                        : "bg-zinc-950 text-zinc-500 border-zinc-700 hover:border-amber-500/50") +
+                                    '" aria-label="Marcar cardio completado">' +
+                                    (cRow.done ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : "") +
+                                '</button>' +
+                            '</div>';
+                    } else {
+                        var isPlancha = ex.name.toLowerCase().indexOf("plancha") !== -1;
+                        var repsLabel = isPlancha ? "Seg" : "Reps";
+                        var repsUnit = isPlancha ? "s" : "rep";
+
+                        for (var s = 0; s < ex.sets; s++) {
+                            var row = logs[s];
+                            setsHtml +=
+                                '<div class="flex items-center gap-2 sm:gap-3 bg-zinc-900/90 border border-zinc-800 rounded-xl p-2 sm:p-2.5">' +
+                                    '<span class="text-xs font-bold text-zinc-400 w-14 shrink-0">Serie ' + (s + 1) + '</span>' +
+                                    '<div class="flex-1 flex items-center gap-1.5 min-w-0">' +
+                                        '<input type="number" step="0.5" min="0" data-ex-id="' + escapeAttr(ex.id) + '" data-set-idx="' + s + '" data-field="peso" ' +
+                                            'value="' + escapeAttr(row.peso) + '" placeholder="kg" ' +
+                                            'class="series-input w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-lg px-2 py-1.5 text-center text-xs sm:text-sm text-white placeholder:text-zinc-600 outline-none">' +
+                                        '<span class="text-[11px] text-zinc-500 hidden sm:inline">kg</span>' +
+                                    '</div>' +
+                                    '<div class="flex-1 flex items-center gap-1.5 min-w-0">' +
+                                        '<input type="number" min="0" data-ex-id="' + escapeAttr(ex.id) + '" data-set-idx="' + s + '" data-field="reps" ' +
+                                            'value="' + escapeAttr(row.reps) + '" placeholder="' + repsLabel + '" ' +
+                                            'class="series-input w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-lg px-2 py-1.5 text-center text-xs sm:text-sm text-white placeholder:text-zinc-600 outline-none">' +
+                                        '<span class="text-[11px] text-zinc-500 hidden sm:inline">' + repsUnit + '</span>' +
+                                    '</div>' +
+                                    '<button type="button" data-ex-id="' + escapeAttr(ex.id) + '" data-set-idx="' + s + '" ' +
+                                        'class="set-check-btn shrink-0 w-9 h-9 rounded-lg flex items-center justify-center border transition-all active:scale-95 ' +
+                                        (row.done
+                                            ? "bg-emerald-500 text-zinc-950 border-emerald-400 shadow-sm shadow-emerald-500/20"
+                                            : "bg-zinc-950 text-zinc-500 border-zinc-700 hover:border-amber-500/50") +
+                                        '" aria-label="Marcar serie ' + (s + 1) + ' completada">' +
+                                        (row.done ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : "") +
+                                    '</button>' +
+                                '</div>';
+                        }
+                    }
+
+                    card.innerHTML =
+                        '<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">' +
+                            '<div class="flex items-start gap-3">' +
+                                '<span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 ' + (allDone ? "bg-emerald-500 text-zinc-950" : "bg-zinc-800 text-amber-400") + '">' +
+                                    (index + 1) +
+                                '</span>' +
+                                '<div>' +
+                                    '<h3 class="text-base font-bold leading-snug ' + (allDone ? "text-emerald-300" : "text-white") + '">' + escapeAttr(ex.name) + '</h3>' +
+                                    '<div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs font-medium">' +
+                                        '<span class="px-2.5 py-0.5 rounded-md bg-zinc-800 text-zinc-200 border border-zinc-700/60">' + escapeAttr(ex.reps) + '</span>' +
+                                        '<span class="px-2.5 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20">Descanso: ' + escapeAttr(ex.restText) + '</span>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<button type="button" data-start-timer="' + ex.restSeconds + '" data-timer-label="' + escapeAttr(ex.name) + '" ' +
+                                'class="start-timer-btn self-start shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-amber-500 hover:text-zinc-950 text-amber-400 border border-zinc-700 transition flex items-center gap-1.5">' +
+                                '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">' +
+                                    '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>' +
+                                '</svg>' +
+                                'Iniciar ' + escapeAttr(ex.restText) +
+                            '</button>' +
+                        '</div>' +
+                        '<p class="text-xs sm:text-sm text-zinc-400 mt-3 sm:pl-10 leading-relaxed">' +
+                            '<strong class="text-zinc-300">Nota:</strong> ' + escapeAttr(ex.note) +
+                        '</p>' +
+                        '<div class="space-y-2 mt-4 sm:pl-10">' + setsHtml + '</div>';
+
+                    container.appendChild(card);
+                }
+
+                // Listeners para inputs de Peso / Reps / Cardio
+                var inputs = container.querySelectorAll(".series-input");
+                for (var k = 0; k < inputs.length; k++) {
+                    inputs[k].addEventListener("input", function (e) {
+                        var exId = e.target.dataset.exId;
+                        var idx = parseInt(e.target.dataset.setIdx, 10);
+                        var field = e.target.dataset.field;
+                        var targetEx = dayData.exercises.find(function (item) { return item.id === exId; });
+                        if (!targetEx) return;
+                        ensureExerciseLogs(targetEx);
+                        workoutLogs[exId][idx][field] = e.target.value;
+                        saveToStorage(STORAGE_KEY_SETS, workoutLogs);
+                    });
+                }
+
+                // Listeners para checkboxes de series
+                var checks = container.querySelectorAll(".set-check-btn");
+                for (var m = 0; m < checks.length; m++) {
+                    checks[m].addEventListener("click", function () {
+                        var exId = this.dataset.exId;
+                        var idx = parseInt(this.dataset.setIdx, 10);
+                        var targetEx = dayData.exercises.find(function (item) { return item.id === exId; });
+                        if (!targetEx) return;
+                        ensureExerciseLogs(targetEx);
+                        workoutLogs[exId][idx].done = !workoutLogs[exId][idx].done;
+                        saveToStorage(STORAGE_KEY_SETS, workoutLogs);
+                        renderExercises();
+                    });
+                }
+
+                // Listeners para iniciar temporizador desde cada tarjeta
+                var timerBtns = container.querySelectorAll(".start-timer-btn");
+                for (var t = 0; t < timerBtns.length; t++) {
+                    timerBtns[t].addEventListener("click", function () {
+                        var secs = parseInt(this.dataset.startTimer, 10);
+                        var label = this.dataset.timerLabel || "Descanso";
+                        setTimer(secs, label, true);
+                    });
+                }
+
+                updateDayProgress();
+            }
+
+            // ============================================================
+            // TABLA DE REGISTRO SEMANAL (Sem 1 a Sem 4)
+            // ============================================================
+            function renderTrackingTable() {
+                var tbody = document.getElementById("tracking-table-body");
+                if (!tbody) return;
+                tbody.innerHTML = "";
+
+                for (var i = 0; i < TRACKING_METRICS.length; i++) {
+                    var metric = TRACKING_METRICS[i];
+                    var tr = document.createElement("tr");
+                    var cellsHtml = '<td class="py-3 pr-4 font-medium text-zinc-200">' + escapeAttr(metric.label) + '</td>';
+
+                    for (var w = 1; w <= 4; w++) {
+                        var key = metric.id + "_sem" + w;
+                        var val = trackingData[key] || "";
+                        var extraAttrs = "";
+                        if (metric.step) extraAttrs += ' step="' + metric.step + '"';
+                        if (metric.min) extraAttrs += ' min="' + metric.min + '"';
+                        if (metric.max) extraAttrs += ' max="' + metric.max + '"';
+
+                        cellsHtml +=
+                            '<td class="py-2.5 px-1.5">' +
+                                '<input type="' + metric.type + '" data-key="' + key + '" value="' + escapeAttr(val) + '" placeholder="' + escapeAttr(metric.placeholder) + '"' + extraAttrs +
+                                    ' class="tracking-input w-full bg-zinc-900 border border-zinc-700/80 focus:border-amber-500 focus:ring-1 focus:ring-amber-500/40 rounded-lg px-2.5 py-2 text-center text-sm text-white placeholder:text-zinc-600 outline-none transition">' +
+                            '</td>';
+                    }
+                    tr.innerHTML = cellsHtml;
+                    tbody.appendChild(tr);
+                }
+
+                var trackingInputs = tbody.querySelectorAll(".tracking-input");
+                for (var k = 0; k < trackingInputs.length; k++) {
+                    trackingInputs[k].addEventListener("input", function (e) {
+                        trackingData[e.target.dataset.key] = e.target.value;
+                        saveToStorage(STORAGE_KEY_TRACKING, trackingData);
+                    });
+                }
+            }
+
+            // ============================================================
+            // ENVÍO A GOOGLE SHEETS
+            // ============================================================
+            function sendToGoogleSheets(payload, buttonEl, defaultText) {
+                var scriptUrl = getActiveScriptUrl();
+                if (!scriptUrl) {
+                    showToast("Configura primero la URL de Google Sheets (ícono de engranaje).", "warn");
+                    var modal = document.getElementById("config-modal");
+                    if (modal) {
+                        modal.classList.remove("hidden");
+                        modal.classList.add("flex");
+                    }
+                    return;
+                }
+
+                var spanEl = buttonEl.querySelector("span") || buttonEl;
+                buttonEl.disabled = true;
+                buttonEl.classList.add("opacity-70", "cursor-not-allowed");
+                spanEl.textContent = "Enviando...";
+
+                fetch(scriptUrl, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload)
+                })
+                .then(function () {
+                    showToast("¡Datos enviados a Google Sheets correctamente!", "success");
+                })
+                .catch(function () {
+                    showToast("Error al conectar con Google Sheets. Revisa tu conexión o URL.", "warn");
+                })
+                .finally(function () {
+                    buttonEl.disabled = false;
+                    buttonEl.classList.remove("opacity-70", "cursor-not-allowed");
+                    spanEl.textContent = defaultText;
+                });
+            }
+
+            // ============================================================
+            // TEMPORIZADOR FLOTANTE (con Web Audio API nativa)
+            // ============================================================
+            var timerInterval = null;
+            var timerTotalSeconds = 90;
+            var timerRemaining = 90;
+            var timerRunning = false;
+
+            function formatTime(totalSec) {
+                var m = Math.floor(totalSec / 60);
+                var s = totalSec % 60;
+                return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+            }
+
+            function playGentleBeep() {
+                try {
+                    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    var ctx = new AudioCtx();
+                    var now = ctx.currentTime;
+
+                    var osc1 = ctx.createOscillator();
+                    var gain1 = ctx.createGain();
+                    osc1.type = "sine";
+                    osc1.frequency.setValueAtTime(523.25, now); // C5
+                    gain1.gain.setValueAtTime(0.08, now);
+                    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc1.connect(gain1);
+                    gain1.connect(ctx.destination);
+                    osc1.start(now);
+                    osc1.stop(now + 0.35);
+
+                    var osc2 = ctx.createOscillator();
+                    var gain2 = ctx.createGain();
+                    osc2.type = "sine";
+                    osc2.frequency.setValueAtTime(659.25, now + 0.22); // E5
+                    gain2.gain.setValueAtTime(0.08, now + 0.22);
+                    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+                    osc2.connect(gain2);
+                    gain2.connect(ctx.destination);
+                    osc2.start(now + 0.22);
+                    osc2.stop(now + 0.65);
+                } catch (e) {
+                    // Silenciar si el navegador bloquea el audio
+                }
+            }
+
+            function updateTimerUI() {
+                var display = document.getElementById("timer-display");
+                var playIcon = document.getElementById("timer-play-icon");
+                var pauseIcon = document.getElementById("timer-pause-icon");
+                if (display) display.textContent = formatTime(timerRemaining);
+                if (playIcon && pauseIcon) {
+                    if (timerRunning) {
+                        playIcon.classList.add("hidden");
+                        pauseIcon.classList.remove("hidden");
+                    } else {
+                        playIcon.classList.remove("hidden");
+                        pauseIcon.classList.add("hidden");
+                    }
+                }
+            }
+
+            function pauseTimer() {
+                if (timerInterval !== null) {
+                    window.clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+                timerRunning = false;
+                updateTimerUI();
+            }
+
+            function startTimer() {
+                if (timerRunning) return;
+                if (timerRemaining <= 0) timerRemaining = timerTotalSeconds;
+                var widget = document.getElementById("timer-widget");
+                if (widget) widget.classList.remove("timer-finished");
+                timerRunning = true;
+                updateTimerUI();
+
+                timerInterval = window.setInterval(function () {
+                    timerRemaining -= 1;
+                    if (timerRemaining <= 0) {
+                        timerRemaining = 0;
+                        pauseTimer();
+                        if (widget) widget.classList.add("timer-finished");
+                        playGentleBeep();
+                        showToast("¡Tiempo de descanso terminado!", "success");
+                    } else {
+                        updateTimerUI();
+                    }
+                }, 1000);
+            }
+
+            function setTimer(seconds, label, autoStart) {
+                pauseTimer();
+                var widget = document.getElementById("timer-widget");
+                var labelEl = document.getElementById("timer-label");
+                if (widget) widget.classList.remove("timer-finished");
+                timerTotalSeconds = seconds;
+                timerRemaining = seconds;
+                if (labelEl) {
+                    var txt = label || "Descanso";
+                    labelEl.textContent = txt.length > 26 ? txt.slice(0, 26) + "…" : txt;
+                }
+                updateTimerUI();
+                if (autoStart) startTimer();
+            }
+
+            // ============================================================
+            // INICIALIZACIÓN DE EVENTOS (DOM Ready)
+            // ============================================================
+            document.addEventListener("DOMContentLoaded", function () {
+                // Pestañas
+                var tabBtns = document.querySelectorAll(".tab-btn");
+                for (var i = 0; i < tabBtns.length; i++) {
+                    tabBtns[i].addEventListener("click", function () {
+                        switchTab(this.dataset.tab);
+                    });
+                }
+
+                // Selector de días
+                var dayBtns = document.querySelectorAll(".day-btn");
+                for (var j = 0; j < dayBtns.length; j++) {
+                    dayBtns[j].addEventListener("click", function () {
+                        currentDay = this.dataset.day;
+                        updateDaySelectorStyles();
+                        renderExercises();
+                    });
+                }
+
+                // Reiniciar día
+                var resetDayBtn = document.getElementById("reset-day-btn");
+                if (resetDayBtn) {
+                    resetDayBtn.addEventListener("click", function () {
+                        openConfirmModal(
+                            "Reiniciar progreso del día",
+                            "¿Quieres desmarcar todas las series y limpiar los datos de " + ROUTINE_DATA[currentDay].title + "?",
+                            function () {
+                                var exList = ROUTINE_DATA[currentDay].exercises;
+                                for (var k = 0; k < exList.length; k++) {
+                                    delete workoutLogs[exList[k].id];
+                                }
+                                saveToStorage(STORAGE_KEY_SETS, workoutLogs);
+                                renderExercises();
+                                showToast("Progreso del día reiniciado.");
+                            }
+                        );
+                    });
+                }
+
+                // Modal de confirmación
+                var cancelBtn = document.getElementById("confirm-cancel-btn");
+                var okBtn = document.getElementById("confirm-ok-btn");
+                if (cancelBtn) cancelBtn.addEventListener("click", closeConfirmModal);
+                if (okBtn) {
+                    okBtn.addEventListener("click", function () {
+                        if (typeof confirmCallback === "function") confirmCallback();
+                        closeConfirmModal();
+                    });
+                }
+
+                // Modal configuración URL de Google Sheets
+                var configModal = document.getElementById("config-modal");
+                var openConfigBtn = document.getElementById("open-config-btn");
+                var closeConfigBtn = document.getElementById("config-close-btn");
+                var clearConfigBtn = document.getElementById("config-clear-btn");
+                var saveConfigBtn = document.getElementById("config-save-btn");
+                var urlInput = document.getElementById("sheets-url-input");
+
+                if (openConfigBtn && configModal && urlInput) {
+                    openConfigBtn.addEventListener("click", function () {
+                        urlInput.value = getActiveScriptUrl();
+                        configModal.classList.remove("hidden");
+                        configModal.classList.add("flex");
+                    });
+                }
+                if (closeConfigBtn && configModal) {
+                    closeConfigBtn.addEventListener("click", function () {
+                        configModal.classList.add("hidden");
+                        configModal.classList.remove("flex");
+                    });
+                }
+                if (clearConfigBtn && urlInput) {
+                    clearConfigBtn.addEventListener("click", function () {
+                        saveToStorage(STORAGE_KEY_SCRIPT_URL, "");
+                        urlInput.value = "";
+                        showToast("URL eliminada.", "warn");
+                    });
+                }
+                if (saveConfigBtn && configModal && urlInput) {
+                    saveConfigBtn.addEventListener("click", function () {
+                        var val = urlInput.value.trim();
+                        if (val && val.indexOf("https://script.google.com/") !== 0) {
+                            showToast("La URL debe empezar con https://script.google.com/", "warn");
+                            return;
+                        }
+                        saveToStorage(STORAGE_KEY_SCRIPT_URL, val);
+                        configModal.classList.add("hidden");
+                        configModal.classList.remove("flex");
+                        showToast("URL de Google Sheets guardada correctamente.");
+                    });
+                }
+
+                // Botón enviar entrenamiento a Google Sheets
+                var sendWorkoutBtn = document.getElementById("send-workout-btn");
+                if (sendWorkoutBtn) {
+                    sendWorkoutBtn.addEventListener("click", function () {
+                        var dayData = ROUTINE_DATA[currentDay];
+                        var registros = [];
+                        for (var a = 0; a < dayData.exercises.length; a++) {
+                            var ex = dayData.exercises[a];
+                            var logs = ensureExerciseLogs(ex);
+                            for (var b = 0; b < logs.length; b++) {
+                                registros.push({
+                                    ejercicio: ex.name,
+                                    serie: ex.isCardio ? "Cardio" : "Serie " + (b + 1),
+                                    peso: ex.isCardio ? "" : (logs[b].peso || ""),
+                                    reps: logs[b].reps || "",
+                                    completada: Boolean(logs[b].done)
+                                });
+                            }
+                        }
+                        sendToGoogleSheets(
+                            { tipo: "entrenamiento", dia: dayData.title, registros: registros },
+                            this,
+                            "Enviar Entrenamiento a la Nube (Google Sheets)"
+                        );
+                    });
+                }
+
+                // Botón enviar seguimiento semanal a Google Sheets
+                var sendWeeklyBtn = document.getElementById("send-weekly-btn");
+                if (sendWeeklyBtn) {
+                    sendWeeklyBtn.addEventListener("click", function () {
+                        var semanas = [];
+                        for (var w = 1; w <= 4; w++) {
+                            semanas.push({
+                                semana: "Sem " + w,
+                                peso: trackingData["peso_sem" + w] || "",
+                                cintura: trackingData["cintura_sem" + w] || "",
+                                rodilla: trackingData["rodilla_sem" + w] || "",
+                                sesiones: trackingData["sesiones_sem" + w] || ""
+                            });
+                        }
+                        sendToGoogleSheets(
+                            { tipo: "semanal", semanas: semanas },
+                            this,
+                            "Enviar a Google Sheets"
+                        );
+                    });
+                }
+
+                // Exportar CSV
+                var exportBtn = document.getElementById("export-data-btn");
+                if (exportBtn) {
+                    exportBtn.addEventListener("click", function () {
+                        try {
+                            var csv = "Metrica,Sem 1,Sem 2,Sem 3,Sem 4\n";
+                            for (var m = 0; m < TRACKING_METRICS.length; m++) {
+                                var metric = TRACKING_METRICS[m];
+                                csv += [
+                                    '"' + metric.label + '"',
+                                    '"' + (trackingData[metric.id + "_sem1"] || "") + '"',
+                                    '"' + (trackingData[metric.id + "_sem2"] || "") + '"',
+                                    '"' + (trackingData[metric.id + "_sem3"] || "") + '"',
+                                    '"' + (trackingData[metric.id + "_sem4"] || "") + '"'
+                                ].join(",") + "\n";
+                            }
+                            var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                            var url = URL.createObjectURL(blob);
+                            var link = document.createElement("a");
+                            link.setAttribute("href", url);
+                            link.setAttribute("download", "registro_recomposicion_4_semanas.csv");
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                            URL.revokeObjectURL(url);
+                            showToast("Archivo CSV exportado correctamente.");
+                        } catch (e) {
+                            showToast("No se pudo exportar el archivo CSV.", "warn");
+                        }
+                    });
+                }
+
+                // Limpiar registro semanal
+                var clearLogBtn = document.getElementById("clear-log-btn");
+                if (clearLogBtn) {
+                    clearLogBtn.addEventListener("click", function () {
+                        openConfirmModal(
+                            "Limpiar registro semanal",
+                            "¿Deseas borrar todos los datos ingresados en las Semanas 1 a 4?",
+                            function () {
+                                trackingData = {};
+                                saveToStorage(STORAGE_KEY_TRACKING, trackingData);
+                                renderTrackingTable();
+                                showToast("Registro semanal limpiado.");
+                            }
+                        );
+                    });
+                }
+
+                // Controles del temporizador
+                var timerToggleBtn = document.getElementById("timer-toggle-btn");
+                var timerResetBtn = document.getElementById("timer-reset-btn");
+                if (timerToggleBtn) {
+                    timerToggleBtn.addEventListener("click", function () {
+                        if (timerRunning) pauseTimer();
+                        else startTimer();
+                    });
+                }
+                if (timerResetBtn) {
+                    timerResetBtn.addEventListener("click", function () {
+                        pauseTimer();
+                        var widget = document.getElementById("timer-widget");
+                        if (widget) widget.classList.remove("timer-finished");
+                        timerRemaining = timerTotalSeconds;
+                        updateTimerUI();
+                    });
+                }
+
+                var presetBtns = document.querySelectorAll(".preset-btn");
+                for (var p = 0; p < presetBtns.length; p++) {
+                    presetBtns[p].addEventListener("click", function () {
+                        var secs = parseInt(this.dataset.seconds, 10);
+                        setTimer(secs, "Descanso", true);
+                    });
+                }
+
+                // Renderizado inicial
+                renderExercises();
+                renderTrackingTable();
+                updateTimerUI();
+            });
+        })();
+    </script>
+</body>
+</html>
